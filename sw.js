@@ -1,0 +1,11 @@
+const G='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
+const FILES=['./','index.html',G+'app-compat.js',G+'auth-compat.js',G+'firestore-compat.js'];
+const good=x=>x.ok||x.type=='opaque';
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open('pos').then(k=>Promise.all(FILES.map(f=>fetch(f,{cache:'reload',mode:f.startsWith('http')?'no-cors':'same-origin'}).then(x=>{if(good(x))return k.put(f,x)}).catch(()=>{})))))});
+self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);
+if(r.method!='GET'||(u.origin!=location.origin&&u.hostname!='www.gstatic.com'))return;
+const net=fetch(r).then(async x=>{if(good(x)){const c=x.clone();await(await caches.open('pos')).put(r,c)}return x});
+const old=()=>caches.match(r,{ignoreSearch:r.mode=='navigate'});
+e.waitUntil(net.catch(()=>{}));
+e.respondWith(Promise.race([net,new Promise((_,no)=>setTimeout(no,3000))]).catch(async()=>(await old())||net));});
